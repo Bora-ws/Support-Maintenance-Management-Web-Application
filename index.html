@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Service & Maintenance Hub | ប្រព័ន្ធគ្រប់គ្រងសេវាកម្ម និងថែទាំ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans Khmer -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Khmer:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans Khmer', sans-serif;
+        }
+        .khmer-font {
+            font-family: 'Noto Sans Khmer', 'Inter', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- TOP NAVIGATION BAR -->
+    <nav class="bg-indigo-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                
+                <!-- Logo & Title -->
+                <div class="flex items-center space-x-3">
+                    <div class="bg-indigo-600 p-2 rounded-lg text-white font-bold text-xl shadow">
+                        <i class="fa-solid fa-screwdriver-wrench"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base sm:text-lg leading-tight" data-i18n="appTitle">Support & Maintenance Hub</h1>
+                        <p class="text-xs text-indigo-200 hidden sm:block" data-i18n="appSubtitle">Service Tickets & Equipment Management System</p>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Sync status, Language, User Menu -->
+                <div class="flex items-center space-x-2 sm:space-x-4">
+                    
+                    <!-- Sync Indicator -->
+                    <button id="syncStatusBtn" onclick="app.openSheetModal()" class="flex items-center space-x-2 bg-indigo-800 hover:bg-indigo-700 text-xs px-3 py-1.5 rounded-full transition shadow-inner">
+                        <span id="syncDot" class="h-2.5 w-2.5 rounded-full bg-amber-400 inline-block animate-pulse"></span>
+                        <span id="syncLabel" class="hidden md:inline font-medium text-indigo-100">Local Mode</span>
+                    </button>
+
+                    <!-- Language Selector -->
+                    <div class="relative inline-block text-left">
+                        <select id="langSelect" onchange="app.setLanguage(this.value)" class="bg-indigo-800 hover:bg-indigo-700 text-white text-xs font-medium rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-400 cursor-pointer border border-indigo-700">
+                            <option value="en">🇬🇧 English</option>
+                            <option value="km">🇰🇭 ភាសាខ្មែរ</option>
+                        </select>
+                    </div>
+
+                    <!-- Logged in User info -->
+                    <div id="userInfoSection" class="hidden flex items-center space-x-3 border-l border-indigo-700 pl-3">
+                        <div class="text-right hidden sm:block">
+                            <div id="navUserName" class="text-xs font-semibold text-white">Guest</div>
+                            <div id="navUserRole" class="text-[10px] text-indigo-300 uppercase">Staff</div>
+                        </div>
+                        <button onclick="app.logout()" title="Logout" class="bg-red-600/80 hover:bg-red-600 text-white p-2 rounded-lg text-xs transition">
+                            <i class="fa-solid fa-right-from-bracket"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- AUTHENTICATION CONTAINER (LOGIN) -->
+        <div id="authSection" class="max-w-md mx-auto my-12 bg-white rounded-2xl shadow-xl border border-slate-100 p-8">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 text-2xl mb-3 shadow-inner">
+                    <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800" data-i18n="loginTitle">System Authentication</h2>
+                <p class="text-xs text-slate-500 mt-1" data-i18n="loginSub">Please enter your credentials to manage tickets</p>
+            </div>
+
+            <form id="loginForm" onsubmit="app.handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1" data-i18n="username">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-user text-xs"></i></span>
+                        <input type="text" id="loginUsername" required class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" placeholder="e.g. admin">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-medium text-slate-700 mb-1" data-i18n="password">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-lock text-xs"></i></span>
+                        <input type="password" id="loginPassword" required class="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none" placeholder="••••••••">
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg transition shadow hover:shadow-md text-sm flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span data-i18n="btnLogin">Login to Dashboard</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 text-center">
+                <p class="text-xs text-slate-400" data-i18n="demoAccounts">Demo Credentials: <b>admin</b> / <b>admin123</b> or <b>tech</b> / <b>tech123</b></p>
+            </div>
+        </div>
+
+        <!-- MAIN DASHBOARD CONTENT (VISIBLE WHEN LOGGED IN) -->
+        <div id="appSection" class="hidden space-y-6">
+
+            <!-- TAB NAVIGATION -->
+            <div class="bg-white rounded-xl p-1.5 shadow-sm border border-slate-200 flex flex-wrap gap-1 sm:gap-2">
+                <button onclick="app.switchTab('dashboard')" id="tabBtn-dashboard" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span data-i18n="tabKPI">KPI Analytics</span>
+                </button>
+                <button onclick="app.switchTab('tickets')" id="tabBtn-tickets" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-ticket"></i>
+                    <span data-i18n="tabTickets">Service Tickets</span>
+                </button>
+                <button onclick="app.switchTab('lists')" id="tabBtn-lists" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span data-i18n="tabLists">Lookup Lists</span>
+                </button>
+                <button onclick="app.switchTab('users')" id="tabBtn-users" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-users"></i>
+                    <span data-i18n="tabUsers">User Control</span>
+                </button>
+                <button onclick="app.switchTab('script')" id="tabBtn-script" class="tab-btn flex-1 min-w-[120px] py-2.5 px-4 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center space-x-2">
+                    <i class="fa-solid fa-code"></i>
+                    <span data-i18n="tabScript">Google Backend</span>
+                </button>
+            </div>
+
+            <!-- TAB 1: KPI ANALYTICS DASHBOARD -->
+            <div id="tabContent-dashboard" class="tab-content space-y-6">
+                <!-- Summary Metrics Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider" data-i18n="totalTickets">Total Tickets</p>
+                            <h3 id="statTotalTickets" class="text-2xl font-bold text-slate-800 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider" data-i18n="pendingTickets">In Progress / Pending</p>
+                            <h3 id="statPendingTickets" class="text-2xl font-bold text-amber-600 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-clock font-bold"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider" data-i18n="resolvedTickets">Resolved / Completed</p>
+                            <h3 id="statResolvedTickets" class="text-2xl font-bold text-emerald-600 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-medium text-slate-500 uppercase tracking-wider" data-i18n="tunerQtyTotal">Tuner Qty In Service</p>
+                            <h3 id="statTunerQty" class="text-2xl font-bold text-sky-600 mt-1">0</h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center text-xl">
+                            <i class="fa-solid fa-tv"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KPI Interactive Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Ticket Status Breakdown Chart -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base" data-i18n="statusChartTitle">Ticket Status Breakdown</h3>
+                            <i class="fa-solid fa-chart-donut text-slate-400"></i>
+                        </div>
+                        <div class="relative h-64">
+                            <canvas id="statusChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Issues Frequency Chart -->
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base" data-i18n="issueChartTitle">Issue Type Frequency</h3>
+                            <i class="fa-solid fa-chart-bar text-slate-400"></i>
+                        </div>
+                        <div class="relative h-64">
+                            <canvas id="issueChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Department Workload & Tuner Distribution -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base" data-i18n="deptChartTitle">Tickets by Department</h3>
+                            <i class="fa-solid fa-building text-slate-400"></i>
+                        </div>
+                        <div class="relative h-64">
+                            <canvas id="deptChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-slate-800 text-sm sm:text-base" data-i18n="tunerChartTitle">Tuner Type Distribution</h3>
+                            <i class="fa-solid fa-microchip text-slate-400"></i>
+                        </div>
+                        <div class="relative h-64">
+                            <canvas id="tunerChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: TICKET MANAGEMENT (FULL CRUD & FILTERS) -->
+            <div id="tabContent-tickets" class="tab-content space-y-4 hidden">
+                
+                <!-- Action Bar & Filters -->
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div class="flex items-center space-x-2">
+                            <button onclick="app.openTicketModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-sm flex items-center space-x-2 transition shadow">
+                                <i class="fa-solid fa-plus"></i>
+                                <span data-i18n="newTicketBtn">Create New Ticket</span>
+                            </button>
+                            <button onclick="app.syncFromSheet()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium px-3 py-2 rounded-lg text-sm flex items-center space-x-1.5 transition">
+                                <i class="fa-solid fa-rotate text-xs"></i>
+                                <span data-i18n="refreshBtn">Refresh Data</span>
+                            </button>
+                        </div>
+
+                        <!-- Search Box -->
+                        <div class="relative flex-grow max-w-xs">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fa-solid fa-magnifying-glass text-xs"></i></span>
+                            <input type="text" id="ticketSearch" oninput="app.renderTickets()" placeholder="Search ticket #, issue..." class="w-full pl-9 pr-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 outline-none">
+                        </div>
+                    </div>
+
+                    <!-- Detailed Filters Bar -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-2 pt-2 border-t border-slate-100 text-xs">
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-0.5" data-i18n="filterStatus">Status</label>
+                            <select id="filterStatus" onchange="app.renderTickets()" class="w-full p-1.5 border border-slate-300 rounded-lg outline-none bg-white">
+                                <option value="">All Statuses</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-0.5" data-i18n="filterOwner">Owner / Assignee</label>
+                            <select id="filterOwner" onchange="app.renderTickets()" class="w-full p-1.5 border border-slate-300 rounded-lg outline-none bg-white">
+                                <option value="">All Assignees</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-0.5" data-i18n="filterDepartment">Department</label>
+                            <select id="filterDepartment" onchange="app.renderTickets()" class="w-full p-1.5 border border-slate-300 rounded-lg outline-none bg-white">
+                                <option value="">All Departments</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-0.5" data-i18n="dateFrom">Date From</label>
+                            <input type="date" id="filterDateFrom" onchange="app.renderTickets()" class="w-full p-1.5 border border-slate-300 rounded-lg outline-none bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-medium text-slate-500 mb-0.5" data-i18n="dateTo">Date To</label>
+                            <input type="date" id="filterDateTo" onchange="app.renderTickets()" class="w-full p-1.5 border border-slate-300 rounded-lg outline-none bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tickets Data Table -->
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs border-collapse">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200 uppercase tracking-wider text-[11px]">
+                                <tr>
+                                    <th class="p-3">Ticket ID</th>
+                                    <th class="p-3">Title & Issue</th>
+                                    <th class="p-3">Dept / Tuner</th>
+                                    <th class="p-3">Qty</th>
+                                    <th class="p-3">Assignee</th>
+                                    <th class="p-3">Dates (In / Out)</th>
+                                    <th class="p-3">Progress / Status</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ticketsTableBody" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Dynamic Content -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="ticketsEmptyState" class="hidden p-8 text-center text-slate-400">
+                        <i class="fa-regular fa-folder-open text-3xl mb-2"></i>
+                        <p data-i18n="noTicketsFound">No service tickets matched your search criteria.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: DYNAMIC LOOKUP LIST MANAGEMENT -->
+            <div id="tabContent-lists" class="tab-content space-y-6 hidden">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                        <div>
+                            <h2 class="font-bold text-slate-800 text-lg" data-i18n="lookupListsTitle">Dynamic Category & Option Lists</h2>
+                            <p class="text-xs text-slate-500" data-i18n="lookupListsSub">Manage dropdown values used across tickets (Departments, Tuner Types, Issue Types, Statuses)</p>
+                        </div>
+                        <button onclick="app.openLookupModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 transition">
+                            <i class="fa-solid fa-plus"></i>
+                            <span data-i18n="addLookupItem">Add New Option</span>
+                        </button>
+                    </div>
+
+                    <!-- Category Selector Tabs -->
+                    <div class="flex space-x-2 border-b border-slate-200 pb-2 mb-4 text-xs">
+                        <button onclick="app.setListCategory('Department')" id="catBtn-Department" class="lookup-cat-btn font-semibold px-3 py-1.5 rounded-lg">Departments</button>
+                        <button onclick="app.setListCategory('Tuner Type')" id="catBtn-Tuner Type" class="lookup-cat-btn font-semibold px-3 py-1.5 rounded-lg">Tuner Types</button>
+                        <button onclick="app.setListCategory('Issue Type')" id="catBtn-Issue Type" class="lookup-cat-btn font-semibold px-3 py-1.5 rounded-lg">Issue Types</button>
+                        <button onclick="app.setListCategory('Status')" id="catBtn-Status" class="lookup-cat-btn font-semibold px-3 py-1.5 rounded-lg">Status Codes</button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-[11px] border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">Category</th>
+                                    <th class="p-3">Name / Value (EN)</th>
+                                    <th class="p-3">Name / Value (Khmer)</th>
+                                    <th class="p-3">Description / Details</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="lookupTableBody" class="divide-y divide-slate-100">
+                                <!-- Dynamic List Content -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: USER MANAGEMENT -->
+            <div id="tabContent-users" class="tab-content space-y-6 hidden">
+                <div class="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                        <div>
+                            <h2 class="font-bold text-slate-800 text-lg" data-i18n="userMgmtTitle">User Credentials & Real Name Assignments</h2>
+                            <p class="text-xs text-slate-500" data-i18n="userMgmtSub">Manage application access, passwords, and real names for ticket ownership</p>
+                        </div>
+                        <button onclick="app.openUserModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-xs flex items-center space-x-1.5 transition">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span data-i18n="addUserBtn">Create User</span>
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-slate-50 text-slate-600 font-semibold uppercase text-[11px] border-b border-slate-200">
+                                <tr>
+                                    <th class="p-3">Username</th>
+                                    <th class="p-3">Real Name (Display)</th>
+                                    <th class="p-3">Role</th>
+                                    <th class="p-3">Department</th>
+                                    <th class="p-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody" class="divide-y divide-slate-100">
+                                <!-- Dynamic User Rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: GOOGLE SHEETS INTEGRATION & CODE GENERATOR -->
+            <div id="tabContent-script" class="tab-content space-y-6 hidden">
+                <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm space-y-5">
+                    <div>
+                        <h2 class="font-bold text-slate-800 text-lg" data-i18n="sheetConnTitle">Google Sheets API Backend Setup</h2>
+                        <p class="text-xs text-slate-500" data-i18n="sheetConnSub">Connect this Web App to your live Google Sheet for automated read & write cloud storage.</p>
+                    </div>
+
+                    <!-- Web App URL Config Box -->
+                    <div class="bg-indigo-50 p-4 rounded-xl border border-indigo-100 space-y-3">
+                        <label class="block text-xs font-bold text-indigo-900" data-i18n="webAppUrlLabel">Google Apps Script Web App Deployment URL</label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input type="url" id="googleSheetUrl" placeholder="https://script.google.com/macros/s/.../exec" class="flex-grow p-2.5 text-xs border border-indigo-200 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                            <button onclick="app.saveSheetUrl()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-medium px-4 py-2 rounded-lg text-xs flex items-center justify-center space-x-1 transition shadow">
+                                <i class="fa-solid fa-floppy-disk"></i>
+                                <span data-i18n="saveUrlBtn">Save & Auto-Connect</span>
+                            </button>
+                            <button onclick="app.testConnection()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-medium px-4 py-2 rounded-lg text-xs flex items-center justify-center space-x-1 transition shadow">
+                                <i class="fa-solid fa-plug"></i>
+                                <span data-i18n="testConnBtn">Test Sync</span>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-indigo-700">Once connected, every ticket update, edit, and deletion automatically reads and writes to your spreadsheet.</p>
+                        <div class="bg-indigo-100/70 p-2.5 rounded-lg text-[11px] text-indigo-900 border border-indigo-200 flex items-start space-x-2 mt-2">
+                            <i class="fa-solid fa-circle-info text-indigo-600 mt-0.5"></i>
+                            <span><b>Direct Front-End Integration:</b> Set your Web App URL in the <code>DEFAULT_WEB_APP_URL</code> variable near line 548 in this file to connect automatically for all users upon loading the page.</span>
+                        </div>
+                    </div>
+
+                    <!-- Step-by-Step Deployment Guide -->
+                    <div class="space-y-3 text-xs text-slate-600">
+                        <h3 class="font-bold text-slate-800 text-sm" data-i18n="deployGuideTitle">Step-by-step Google Sheet Deployment Instructions</h3>
+                        <ol class="list-decimal list-inside space-y-1.5 pl-2 leading-relaxed">
+                            <li>Open a new or existing Google Sheet.</li>
+                            <li>Go to <b>Extensions &gt; Apps Script</b> in the top Google Sheet menu.</li>
+                            <li>Delete any existing code in `Code.gs` and paste the auto-generated snippet below.</li>
+                            <li>Click <b>Deploy &gt; New deployment</b>.</li>
+                            <li>Select type: <b>Web App</b>. Set Execute as: <b>Me</b>, and Who has access: <b>Anyone</b>.</li>
+                            <li>Click <b>Deploy</b>, authorize permissions, and copy the resulting <b>Web App URL</b>.</li>
+                            <li>Paste the Web App URL into the field above and click "Save & Auto-Connect".</li>
+                        </ol>
+                    </div>
+
+                    <!-- Code Snippet Display Block -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-bold text-slate-700">Google Apps Script Snippet (`Code.gs`)</span>
+                            <button onclick="app.copyScriptCode()" class="bg-slate-800 hover:bg-slate-900 text-white px-3 py-1 rounded text-xs flex items-center space-x-1 transition">
+                                <i class="fa-solid fa-copy"></i>
+                                <span data-i18n="copyCodeBtn">Copy Apps Script Code</span>
+                            </button>
+                        </div>
+                        <pre class="bg-slate-900 text-slate-100 p-4 rounded-xl text-[11px] overflow-x-auto max-h-96 font-mono leading-normal shadow-inner" id="gasCodeBlock">
+                        </pre>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- MODAL: CREATE / EDIT TICKET -->
+    <div id="ticketModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 id="ticketModalTitle" class="font-bold text-slate-800 text-base sm:text-lg">New Support Service Ticket</h3>
+                <button onclick="app.closeTicketModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <form id="ticketForm" onsubmit="app.handleSaveTicket(event)" class="space-y-4 text-xs">
+                <input type="hidden" id="ticketFormId">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="ticketSubject">Ticket Title / Subject *</label>
+                        <input type="text" id="ticketTitle" required placeholder="e.g. Tuner No Signal in Room 204" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="department">Department *</label>
+                        <select id="ticketDepartment" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="issueType">Issue Category *</label>
+                        <select id="ticketIssueType" onchange="app.toggleTunerQtyField()" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="tunerType">Tuner Model / Type</label>
+                        <select id="ticketTunerType" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tuner Quantity Field (Auto Highlighting) -->
+                <div id="tunerQtyWrapper" class="p-3 bg-amber-50 rounded-xl border border-amber-200">
+                    <label class="block font-bold text-amber-900 mb-1" data-i18n="tunerQty">Tuner Unit Quantity (Qty) *</label>
+                    <input type="number" id="ticketTunerQty" min="0" value="1" class="w-full p-2 border border-amber-300 rounded-lg outline-none focus:ring-2 focus:ring-amber-500 bg-white font-semibold">
+                    <p class="text-[10px] text-amber-700 mt-1">Specify total physical tuner hardware units involved in this maintenance job.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="assignedTo">Assigned Owner / Technician *</label>
+                        <select id="ticketOwner" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="status">Ticket Status *</label>
+                        <select id="ticketStatus" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="dateIn">Date In (Received)</label>
+                        <input type="date" id="ticketDateIn" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-700 mb-1" data-i18n="dateOut">Date Out (Completion Target / Done)</label>
+                        <input type="date" id="ticketDateOut" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500 bg-white">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1" data-i18n="description">Work Description / Notes</label>
+                    <textarea id="ticketDescription" rows="3" placeholder="Provide technical details, inspection findings..." class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end space-x-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="app.closeTicketModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 font-medium" data-i18n="cancel">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow transition" data-i18n="saveTicket">Save Ticket</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CREATE / EDIT LOOKUP OPTION -->
+    <div id="lookupModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-base" data-i18n="lookupModalTitle">Add/Edit List Option</h3>
+                <button onclick="app.closeLookupModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <form id="lookupForm" onsubmit="app.handleSaveLookup(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="lookupFormId">
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Category</label>
+                    <select id="lookupCategory" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+                        <option value="Department">Department</option>
+                        <option value="Tuner Type">Tuner Type</option>
+                        <option value="Issue Type">Issue Type</option>
+                        <option value="Status">Status</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">English Label *</label>
+                    <input type="text" id="lookupNameEn" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Khmer Label (ខ្មែរ) *</label>
+                    <input type="text" id="lookupNameKm" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Description</label>
+                    <input type="text" id="lookupDesc" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex items-center justify-end space-x-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="app.closeLookupModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 font-medium">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow">Save Option</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: CREATE / EDIT USER -->
+    <div id="userModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <h3 class="font-bold text-slate-800 text-base" data-i18n="userModalTitle">Manage Application User</h3>
+                <button onclick="app.closeUserModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+
+            <form id="userForm" onsubmit="app.handleSaveUser(event)" class="space-y-3 text-xs">
+                <input type="hidden" id="userFormId">
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Username *</label>
+                    <input type="text" id="userUsername" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Real Name (Display Name) *</label>
+                    <input type="text" id="userRealName" required placeholder="e.g. Sok Piseth" class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Password *</label>
+                    <input type="password" id="userPassword" required class="w-full p-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Role *</label>
+                    <select id="userRole" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+                        <option value="Admin">Administrator</option>
+                        <option value="Technician">Technician / Engineer</option>
+                        <option value="Staff">Support Staff</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-700 mb-1">Department</label>
+                    <select id="userDepartment" class="w-full p-2 border border-slate-300 rounded-lg bg-white">
+                    </select>
+                </div>
+                <div class="flex items-center justify-end space-x-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="app.closeUserModal()" class="px-4 py-2 border border-slate-300 rounded-lg text-slate-600 hover:bg-slate-50 font-medium">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg shadow">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // HARDCODED WEB APP URL: Paste your Google Apps Script Web App URL here for automatic front-end connection on load
+        const DEFAULT_WEB_APP_URL = "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID_HERE/exec";
+
+        const i18n = {
+            en: {
+                appTitle: "Support & Maintenance Hub",
+                appSubtitle: "Service Tickets & Equipment Management System",
+                loginTitle: "System Authentication",
+                loginSub: "Please enter your credentials to manage tickets",
+                username: "Username",
+                password: "Password",
+                btnLogin: "Login to Dashboard",
+                demoAccounts: "Demo Credentials: admin / admin123 or tech / tech123",
+                tabKPI: "KPI Analytics",
+                tabTickets: "Service Tickets",
+                tabLists: "Lookup Lists",
+                tabUsers: "User Control",
+                tabScript: "Google Backend",
+                totalTickets: "Total Tickets",
+                pendingTickets: "In Progress / Pending",
+                resolvedTickets: "Resolved / Completed",
+                tunerQtyTotal: "Tuner Qty In Service",
+                statusChartTitle: "Ticket Status Breakdown",
+                issueChartTitle: "Issue Type Frequency",
+                deptChartTitle: "Tickets by Department",
+                tunerChartTitle: "Tuner Type Distribution",
+                newTicketBtn: "Create New Ticket",
+                refreshBtn: "Refresh Data",
+                filterStatus: "Status",
+                filterOwner: "Owner / Assignee",
+                filterDepartment: "Department",
+                dateFrom: "Date From",
+                dateTo: "Date To",
+                noTicketsFound: "No service tickets matched your search criteria.",
+                lookupListsTitle: "Dynamic Category & Option Lists",
+                lookupListsSub: "Manage dropdown values used across tickets (Departments, Tuner Types, Issue Types, Statuses)",
+                addLookupItem: "Add New Option",
+                userMgmtTitle: "User Credentials & Real Name Assignments",
+                userMgmtSub: "Manage application access, passwords, and real names for ticket ownership",
+                addUserBtn: "Create User",
+                sheetConnTitle: "Google Sheets API Backend Setup",
+                sheetConnSub: "Connect this Web App to your live Google Sheet for automated read & write cloud storage.",
+                webAppUrlLabel: "Google Apps Script Web App Deployment URL",
+                saveUrlBtn: "Save & Auto-Connect",
+                testConnBtn: "Test Sync",
+                deployGuideTitle: "Step-by-step Google Sheet Deployment Instructions",
+                copyCodeBtn: "Copy Apps Script Code",
+                ticketSubject: "Ticket Title / Subject *",
+                department: "Department *",
+                issueType: "Issue Category *",
+                tunerType: "Tuner Model / Type",
+                tunerQty: "Tuner Unit Quantity (Qty) *",
+                assignedTo: "Assigned Owner / Technician *",
+                status: "Ticket Status *",
+                dateIn: "Date In (Received)",
+                dateOut: "Date Out (Completion Target / Done)",
+                description: "Work Description / Notes",
+                cancel: "Cancel",
+                saveTicket: "Save Ticket"
+            },
+            km: {
+                appTitle: "ប្រព័ន្ធគ្រប់គ្រងសេវាកម្ម និងថែទាំ",
+                appSubtitle: "ប្រព័ន្ធគ្រប់គ្រងសំបុត្រសេវា និងបរិក្ខារបច្ចេកទេស",
+                loginTitle: "ការផ្ទៀងផ្ទាត់ចូលប្រើប្រាស់",
+                loginSub: "សូមបញ្ចូលឈ្មោះ និងពាក្យសម្ងាត់ដើម្បីចូលប្រើប្រាស់",
+                username: "ឈ្មោះអ្នកប្រើប្រាស់",
+                password: "ពាក្យសម្ងាត់",
+                btnLogin: "ចូលប្រើប្រាស់ប្រព័ន្ធ",
+                demoAccounts: "គណនីសាកល្បង: admin / admin123 ឬ tech / tech123",
+                tabKPI: "សូចនាករ KPI",
+                tabTickets: "សំបុត្រសេវាកម្ម",
+                tabLists: "បញ្ជីជម្រើសជ្រើសរើស",
+                tabUsers: "គ្រប់គ្រងអ្នកប្រើប្រាស់",
+                tabScript: "ការតភ្ជាប់ Google Sheet",
+                totalTickets: "សំបុត្រសរុប",
+                pendingTickets: "កំពុងដំណើរការ / រង់ចាំ",
+                resolvedTickets: "ដោះស្រាយរួចរាល់",
+                tunerQtyTotal: "ចំនួន Tuner ក្នុងសេវាកម្ម",
+                statusChartTitle: "ការបែងចែកតាមស្ថានភាពសំបុត្រ",
+                issueChartTitle: "ទិន្នន័យប្រេកង់នៃប្រភេទបញ្ហា",
+                deptChartTitle: "សំបុត្រតាមផ្នែក/ដេប៉ាតឺម៉ង់",
+                tunerChartTitle: "ការបែងចែកតាមប្រភេទ Tuner",
+                newTicketBtn: "បង្កើតសំបុត្រថ្មី",
+                refreshBtn: "ធ្វើបច្ចុប្បន្នភាព",
+                filterStatus: "ស្ថានភាព",
+                filterOwner: "អ្នកទទួលខុសត្រូវ",
+                filterDepartment: "ផ្នែក/ដេប៉ាតឺម៉ង់",
+                dateFrom: "ចាប់ពីកាលបរិច្ឆេទ",
+                dateTo: "ដល់កាលបរិច្ឆេទ",
+                noTicketsFound: "មិនមានសំបុត្រសេវាដែលត្រូវនឹងលក្ខខណ្ឌស្វែងរកទេ។",
+                lookupListsTitle: "ការគ្រប់គ្រងបញ្ជីជម្រើសលម្អិត",
+                lookupListsSub: "គ្រប់គ្រងទិន្នន័យធ្លាក់ចុះ (ផ្នែក, ប្រភេទ Tuner, ប្រភេទបញ្ហា, ស្ថានភាព)",
+                addLookupItem: "បន្ថែមជម្រើសថ្មី",
+                userMgmtTitle: "គ្រប់គ្រងគណនី និងឈ្មោះពិតអ្នកទទួលខុសត្រូវ",
+                userMgmtSub: "គ្រប់គ្រងសិទ្ធិប្រព័ន្ធ ពាក្យសម្ងាត់ និងឈ្មោះពិតសម្រាប់បែងចែកភារកិច្ច",
+                addUserBtn: "បង្កើតអ្នកប្រើប្រាស់",
+                sheetConnTitle: "ការកំណត់រចនាសម្ព័ន្ធ Google Sheets API",
+                sheetConnSub: "ភ្ជាប់កម្មវិធី web នេះទៅ Google Sheet របស់អ្នកដើម្បីរក្សាទុកទិន្នន័យស្វ័យប្រវត្តិ។",
+                webAppUrlLabel: "អាសយដ្ឋាន Google Apps Script Web App URL",
+                saveUrlBtn: "រក្សាទុក និងភ្ជាប់ស្វ័យប្រវត្តិ",
+                testConnBtn: "តេស្តការតភ្ជាប់",
+                deployGuideTitle: "ការណែនាំអំពីការដំឡើង Google Sheet",
+                copyCodeBtn: "ចម្លងកូដ Apps Script",
+                ticketSubject: "ចំណងជើងសំបុត្រ / ប្រធានបទ *",
+                department: "ផ្នែក/ដេប៉ាតឺម៉ង់ *",
+                issueType: "ប្រភេទបញ្ហា *",
+                tunerType: "ម៉ូឌែល / ប្រភេទ Tuner",
+                tunerQty: "ចំនួនឧបករណ៍ Tuner (Qty) *",
+                assignedTo: "អ្នកទទួលខុសត្រូវ *",
+                status: "ស្ថានភាពសំបុត្រ *",
+                dateIn: "កាលបរិច្ឆេទបញ្ជូនចូល",
+                dateOut: "កាលបរិច្ឆេទបញ្ចប់ / គោលដៅ",
+                description: "ការពិពណ៌នាការងារ / កំណត់ចំណាំ",
+                cancel: "បោះបង់",
+                saveTicket: "រក្សាទុកសំបុត្រ"
+            }
+        };
+
+        class MaintenanceApp {
+            constructor() {
+                this.currentLang = localStorage.getItem('appLang') || 'en';
+                this.currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+                // Prefers stored URL or falls back to hardcoded DEFAULT_WEB_APP_URL
+                this.sheetUrl = localStorage.getItem('googleSheetUrl') || DEFAULT_WEB_APP_URL;
+                this.activeTab = 'dashboard';
+                this.activeLookupCat = 'Department';
+
+                // Initial Seed Data (Fallback & Offline local storage)
+                this.users = JSON.parse(localStorage.getItem('appUsers')) || [
+                    { id: 'usr-1', username: 'admin', realName: 'Sok Piseth (Admin)', password: 'admin123', role: 'Admin', department: 'IT Support' },
+                    { id: 'usr-2', username: 'tech', realName: 'Chan Veasna (Tech Lead)', password: 'tech123', role: 'Technician', department: 'Broadcast & AV' },
+                    { id: 'usr-3', username: 'agent', realName: 'Keo Bopha (Service Agent)', password: 'agent123', role: 'Staff', department: 'Maintenance' }
+                ];
+
+                this.lookups = JSON.parse(localStorage.getItem('appLookups')) || [
+                    { id: 'lk-1', category: 'Department', nameEn: 'IT Support', nameKm: 'ផ្នែកទ្រទ្រង់ព័ត៌មានវិទ្យា', desc: 'Hardware & Network' },
+                    { id: 'lk-2', category: 'Department', nameEn: 'Broadcast & AV', nameKm: 'ផ្នែកផ្សាយ និងប្រព័ន្ធសំឡេង', desc: 'Transmission & Studio' },
+                    { id: 'lk-3', category: 'Department', nameEn: 'Maintenance', nameKm: 'ផ្នែកថែទាំទូទៅ', desc: 'Facility repair' },
+                    { id: 'lk-4', category: 'Tuner Type', nameEn: 'Digital DVB-T2 Tuner', nameKm: 'ប្រព័ន្ធឌីជីថល DVB-T2', desc: 'HD terrestrial' },
+                    { id: 'lk-5', category: 'Tuner Type', nameEn: 'Satellite Receiver Tuner', nameKm: 'ប្រព័ន្ធផ្កាយរណប Satellite', desc: 'DVB-S2' },
+                    { id: 'lk-6', category: 'Tuner Type', nameEn: 'IPTV Encoder Tuner', nameKm: 'ប្រព័ន្ធអាយភី IPTV', desc: 'H.264 / H.265' },
+                    { id: 'lk-7', category: 'Issue Type', nameEn: 'Tuner Signal Loss', nameKm: 'បាត់បង់សញ្ញា Tuner', desc: 'No RF input' },
+                    { id: 'lk-8', category: 'Issue Type', nameEn: 'Power Supply Failure', nameKm: 'ខូចប្រព័ន្ធភ្លើង Power', desc: 'Burnt board' },
+                    { id: 'lk-9', category: 'Issue Type', nameEn: 'Firmware / Config Error', nameKm: 'កំហុស Firmware/ការកំណត់', desc: 'Software glitch' },
+                    { id: 'lk-10', category: 'Status', nameEn: 'New Received', nameKm: 'ទទួលបានថ្មី', desc: 'Initial logging' },
+                    { id: 'lk-11', category: 'Status', nameEn: 'In Progress', nameKm: 'កំពុងដំណើរការ', desc: 'Under repair' },
+                    { id: 'lk-12', category: 'Status', nameEn: 'Pending Parts', nameKm: 'រង់ចាំគ្រឿងបន្លាស់', desc: 'Awaiting stock' },
+                    { id: 'lk-13', category: 'Status', nameEn: 'Resolved & Closed', nameKm: 'ដោះស្រាយ និងបិទបញ្ចប់', desc: 'Completed' }
+                ];
+
+                this.tickets = JSON.parse(localStorage.getItem('appTickets')) || [
+                    {
+                        id: 'TK-2026-0001',
+                        title: 'Tuner Signal Dropping in Broadcast Studio 1',
+                        department: 'Broadcast & AV',
+                        issueType: 'Tuner Signal Loss',
+                        tunerType: 'Digital DVB-T2 Tuner',
+                        tunerQty: 4,
+                        owner: 'Chan Veasna (Tech Lead)',
+                        status: 'In Progress',
+                        dateIn: '2026-07-28',
+                        dateOut: '2026-08-04',
+                        description: 'Replacing damaged RF coaxial connectors and recalibrating gain.'
+                    },
+                    {
+                        id: 'TK-2026-0002',
+                        title: 'IP Receiver Reboot Loop',
+                        department: 'IT Support',
+                        issueType: 'Firmware / Config Error',
+                        tunerType: 'IPTV Encoder Tuner',
+                        tunerQty: 2,
+                        owner: 'Sok Piseth (Admin)',
+                        status: 'Resolved & Closed',
+                        dateIn: '2026-07-20',
+                        dateOut: '2026-07-22',
+                        description: 'Reflashed firmware to version v3.4.1. Unit tested stable.'
+                    },
+                    {
+                        id: 'TK-2026-0003',
+                        title: 'Satellite Tuner PSU Replacement',
+                        department: 'Maintenance',
+                        issueType: 'Power Supply Failure',
+                        tunerType: 'Satellite Receiver Tuner',
+                        tunerQty: 1,
+                        owner: 'Keo Bopha (Service Agent)',
+                        status: 'Pending Parts',
+                        dateIn: '2026-08-01',
+                        dateOut: '2026-08-10',
+                        description: 'Capacitor blown due to lightning surge. Ordered replacement PSU.'
+                    }
+                ];
+
+                this.charts = {};
+            }
+
+            init() {
+                this.setLanguage(this.currentLang);
+                document.getElementById('googleSheetUrl').value = this.sheetUrl;
+                this.renderGoogleScriptSnippet();
+
+                if (this.currentUser) {
+                    this.showApp();
+                } else {
+                    this.showAuth();
+                }
+
+                if (this.sheetUrl) {
+                    this.syncFromSheet();
+                } else {
+                    this.updateSyncBadge('local', 'Local Mode');
+                }
+            }
+
+            setLanguage(lang) {
+                this.currentLang = lang;
+                localStorage.setItem('appLang', lang);
+                document.getElementById('langSelect').value = lang;
+
+                if (lang === 'km') {
+                    document.body.classList.add('khmer-font');
+                } else {
+                    document.body.classList.remove('khmer-font');
+                }
+
+                // Update UI text elements
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    if (i18n[lang] && i18n[lang][key]) {
+                        el.textContent = i18n[lang][key];
+                    }
+                });
+
+                // Re-render data tables to update localized options
+                if (this.currentUser) {
+                    this.populateDropdowns();
+                    this.renderTickets();
+                    this.renderLookups();
+                    this.renderUsers();
+                    this.renderCharts();
+                }
+            }
+
+            showAuth() {
+                document.getElementById('authSection').classList.remove('hidden');
+                document.getElementById('appSection').classList.add('hidden');
+                document.getElementById('userInfoSection').classList.add('hidden');
+            }
+
+            showApp() {
+                document.getElementById('authSection').classList.add('hidden');
+                document.getElementById('appSection').classList.remove('hidden');
+                document.getElementById('userInfoSection').classList.remove('hidden');
+                document.getElementById('navUserName').textContent = this.currentUser.realName;
+                document.getElementById('navUserRole').textContent = this.currentUser.role;
+
+                this.populateDropdowns();
+                this.switchTab(this.activeTab);
+            }
+
+            handleLogin(e) {
+                e.preventDefault();
+                const u = document.getElementById('loginUsername').value.trim();
+                const p = document.getElementById('loginPassword').value.trim();
+
+                const found = this.users.find(usr => usr.username.toLowerCase() === u.toLowerCase() && usr.password === p);
+
+                if (found) {
+                    this.currentUser = found;
+                    localStorage.setItem('currentUser', JSON.stringify(found));
+                    this.showToast('Login successful! Welcome back ' + found.realName, 'success');
+                    this.showApp();
+                } else {
+                    this.showToast('Invalid Username or Password', 'error');
+                }
+            }
+
+            logout() {
+                this.currentUser = null;
+                localStorage.removeItem('currentUser');
+                this.showAuth();
+                this.showToast('Logged out successfully.', 'info');
+            }
+
+            switchTab(tabId) {
+                this.activeTab = tabId;
+                document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+                document.querySelectorAll('.tab-btn').forEach(el => {
+                    el.classList.remove('bg-indigo-600', 'text-white', 'shadow');
+                    el.classList.add('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+                });
+
+                const activeContent = document.getElementById('tabContent-' + tabId);
+                const activeBtn = document.getElementById('tabBtn-' + tabId);
+
+                if (activeContent) activeContent.classList.remove('hidden');
+                if (activeBtn) {
+                    activeBtn.classList.remove('bg-slate-100', 'text-slate-600', 'hover:bg-slate-200');
+                    activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow');
+                }
+
+                if (tabId === 'dashboard') this.renderCharts();
+                if (tabId === 'tickets') this.renderTickets();
+                if (tabId === 'lists') this.renderLookups();
+                if (tabId === 'users') this.renderUsers();
+            }
+
+            populateDropdowns() {
+                const getOptions = (cat) => this.lookups
+                    .filter(l => l.category === cat)
+                    .map(l => `<option value="${l.nameEn}">${this.currentLang === 'km' ? l.nameKm : l.nameEn}</option>`)
+                    .join('');
+
+                // Form Dropdowns
+                document.getElementById('ticketDepartment').innerHTML = getOptions('Department');
+                document.getElementById('ticketIssueType').innerHTML = getOptions('Issue Type');
+                document.getElementById('ticketTunerType').innerHTML = `<option value="N/A">None / Not Applicable</option>` + getOptions('Tuner Type');
+                document.getElementById('ticketStatus').innerHTML = getOptions('Status');
+                document.getElementById('userDepartment').innerHTML = getOptions('Department');
+
+                // Owners / Users Dropdown
+                document.getElementById('ticketOwner').innerHTML = this.users
+                    .map(u => `<option value="${u.realName}">${u.realName} (${u.role})</option>`)
+                    .join('');
+
+                // Filters Dropdowns
+                document.getElementById('filterStatus').innerHTML = '<option value="">All Statuses</option>' + getOptions('Status');
+                document.getElementById('filterDepartment').innerHTML = '<option value="">All Departments</option>' + getOptions('Department');
+                document.getElementById('filterOwner').innerHTML = '<option value="">All Assignees</option>' + this.users.map(u => `<option value="${u.realName}">${u.realName}</option>`).join('');
+            }
+
+            renderCharts() {
+                // Calculate Stats
+                const total = this.tickets.length;
+                const resolved = this.tickets.filter(t => t.status.toLowerCase().includes('closed') || t.status.toLowerCase().includes('resolved')).length;
+                const pending = total - resolved;
+                const tunerQty = this.tickets.reduce((sum, t) => sum + (parseInt(t.tunerQty) || 0), 0);
+
+                document.getElementById('statTotalTickets').textContent = total;
+                document.getElementById('statPendingTickets').textContent = pending;
+                document.getElementById('statResolvedTickets').textContent = resolved;
+                document.getElementById('statTunerQty').textContent = tunerQty;
+
+                // Status Breakdown
+                const statusCounts = {};
+                this.tickets.forEach(t => { statusCounts[t.status] = (statusCounts[t.status] || 0) + 1; });
+
+                // Issue Frequency
+                const issueCounts = {};
+                this.tickets.forEach(t => { issueCounts[t.issueType] = (issueCounts[t.issueType] || 0) + 1; });
+
+                // Department Counts
+                const deptCounts = {};
+                this.tickets.forEach(t => { deptCounts[t.department] = (deptCounts[t.department] || 0) + 1; });
+
+                // Tuner Types Counts
+                const tunerCounts = {};
+                this.tickets.forEach(t => {
+                    if (t.tunerType && t.tunerType !== 'N/A') {
+                        tunerCounts[t.tunerType] = (tunerCounts[t.tunerType] || 0) + (parseInt(t.tunerQty) || 1);
+                    }
+                });
+
+                // Helper Chart Creator
+                const createChart = (canvasId, type, labels, data, bgColors) => {
+                    if (this.charts[canvasId]) this.charts[canvasId].destroy();
+                    const ctx = document.getElementById(canvasId).getContext('2d');
+                    this.charts[canvasId] = new Chart(ctx, {
+                        type: type,
+                        data: {
+                            labels: labels,
+                            datasets: [{
+                                data: data,
+                                backgroundColor: bgColors,
+                                borderPadding: 4,
+                                borderRadius: type === 'bar' ? 6 : 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: { position: 'bottom', labels: { font: { size: 11 } } }
+                            }
+                        }
+                    });
+                };
+
+                const palette = ['#6366f1', '#f59e0b', '#10b981', '#06b6d4', '#ec4899', '#8b5cf6'];
+
+                createChart('statusChart', 'doughnut', Object.keys(statusCounts), Object.values(statusCounts), palette);
+                createChart('issueChart', 'bar', Object.keys(issueCounts), Object.values(issueCounts), palette.slice().reverse());
+                createChart('deptChart', 'pie', Object.keys(deptCounts), Object.values(deptCounts), palette);
+                createChart('tunerChart', 'bar', Object.keys(tunerCounts), Object.values(tunerCounts), palette);
+            }
+
+            renderTickets() {
+                const search = document.getElementById('ticketSearch').value.toLowerCase();
+                const filterStatus = document.getElementById('filterStatus').value;
+                const filterOwner = document.getElementById('filterOwner').value;
+                const filterDept = document.getElementById('filterDepartment').value;
+                const dateFrom = document.getElementById('filterDateFrom').value;
+                const dateTo = document.getElementById('filterDateTo').value;
+
+                const filtered = this.tickets.filter(t => {
+                    const matchSearch = t.id.toLowerCase().includes(search) || t.title.toLowerCase().includes(search) || (t.description && t.description.toLowerCase().includes(search));
+                    const matchStatus = !filterStatus || t.status === filterStatus;
+                    const matchOwner = !filterOwner || t.owner === filterOwner;
+                    const matchDept = !filterDept || t.department === filterDept;
+                    const matchDateFrom = !dateFrom || new Date(t.dateIn) >= new Date(dateFrom);
+                    const matchDateTo = !dateTo || new Date(t.dateIn) <= new Date(dateTo);
+
+                    return matchSearch && matchStatus && matchOwner && matchDept && matchDateFrom && matchDateTo;
+                });
+
+                const tbody = document.getElementById('ticketsTableBody');
+                const empty = document.getElementById('ticketsEmptyState');
+
+                if (filtered.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                tbody.innerHTML = filtered.map(t => {
+                    const isClosed = t.status.toLowerCase().includes('closed') || t.status.toLowerCase().includes('resolved');
+                    const statusBadgeClass = isClosed ? 'bg-emerald-100 text-emerald-800' : (t.status.toLowerCase().includes('pending') ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800');
+
+                    // Calculate Turnaround Days & Progress
+                    let progressPercent = isClosed ? 100 : (t.status.toLowerCase().includes('pending') ? 40 : 65);
+                    if (t.status.toLowerCase().includes('new')) progressPercent = 15;
+
+                    return `
+                        <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                            <td class="p-3 font-mono font-bold text-indigo-700">${t.id}</td>
+                            <td class="p-3">
+                                <div class="font-semibold text-slate-800">${t.title}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i>${t.issueType}</div>
+                            </td>
+                            <td class="p-3">
+                                <span class="bg-slate-100 px-2 py-0.5 rounded text-[10px] font-medium text-slate-600 block w-fit mb-1">${t.department}</span>
+                                <span class="text-[10px] text-slate-500">${t.tunerType || 'N/A'}</span>
+                            </td>
+                            <td class="p-3 font-bold text-slate-700 text-center">
+                                ${t.tunerQty ? `<span class="bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full text-[10px] font-bold">${t.tunerQty} Pcs</span>` : '-'}
+                            </td>
+                            <td class="p-3 font-medium text-slate-700">${t.owner}</td>
+                            <td class="p-3 text-[11px]">
+                                <div><i class="fa-regular fa-calendar-check text-slate-400 mr-1"></i>In: ${t.dateIn}</div>
+                                <div class="text-slate-400"><i class="fa-regular fa-calendar-xmark text-slate-400 mr-1"></i>Out: ${t.dateOut || 'TBD'}</div>
+                            </td>
+                            <td class="p-3">
+                                <span class="inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold ${statusBadgeClass} mb-1">${t.status}</span>
+                                <div class="w-24 bg-slate-200 rounded-full h-1.5 overflow-hidden">
+                                    <div class="bg-indigo-600 h-1.5 rounded-full" style="width: ${progressPercent}%"></div>
+                                </div>
+                            </td>
+                            <td class="p-3 text-right space-x-1">
+                                <button onclick="app.openTicketModal('${t.id}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded transition" title="Edit Ticket"><i class="fa-solid fa-pen-to-square"></i></button>
+                                <button onclick="app.deleteTicket('${t.id}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded transition" title="Delete Ticket"><i class="fa-solid fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            openTicketModal(ticketId = null) {
+                this.populateDropdowns();
+                const form = document.getElementById('ticketForm');
+                form.reset();
+
+                if (ticketId) {
+                    const ticket = this.tickets.find(t => t.id === ticketId);
+                    if (ticket) {
+                        document.getElementById('ticketModalTitle').textContent = 'Edit Service Ticket - ' + ticket.id;
+                        document.getElementById('ticketFormId').value = ticket.id;
+                        document.getElementById('ticketTitle').value = ticket.title;
+                        document.getElementById('ticketDepartment').value = ticket.department;
+                        document.getElementById('ticketIssueType').value = ticket.issueType;
+                        document.getElementById('ticketTunerType').value = ticket.tunerType || 'N/A';
+                        document.getElementById('ticketTunerQty').value = ticket.tunerQty || 1;
+                        document.getElementById('ticketOwner').value = ticket.owner;
+                        document.getElementById('ticketStatus').value = ticket.status;
+                        document.getElementById('ticketDateIn').value = ticket.dateIn;
+                        document.getElementById('ticketDateOut').value = ticket.dateOut || '';
+                        document.getElementById('ticketDescription').value = ticket.description || '';
+                    }
+                } else {
+                    document.getElementById('ticketModalTitle').textContent = 'Create New Support Service Ticket';
+                    document.getElementById('ticketFormId').value = '';
+                    document.getElementById('ticketDateIn').value = new Date().toISOString().split('T')[0];
+                }
+
+                this.toggleTunerQtyField();
+                document.getElementById('ticketModal').classList.remove('hidden');
+            }
+
+            closeTicketModal() {
+                document.getElementById('ticketModal').classList.add('hidden');
+            }
+
+            toggleTunerQtyField() {
+                const issueType = document.getElementById('ticketIssueType').value;
+                const tunerQtyWrapper = document.getElementById('tunerQtyWrapper');
+                // Always keep visible but add emphasis if tuner is involved
+                tunerQtyWrapper.classList.remove('hidden');
+            }
+
+            handleSaveTicket(e) {
+                e.preventDefault();
+                const id = document.getElementById('ticketFormId').value;
+                const title = document.getElementById('ticketTitle').value;
+                const department = document.getElementById('ticketDepartment').value;
+                const issueType = document.getElementById('ticketIssueType').value;
+                const tunerType = document.getElementById('ticketTunerType').value;
+                const tunerQty = parseInt(document.getElementById('ticketTunerQty').value) || 0;
+                const owner = document.getElementById('ticketOwner').value;
+                const status = document.getElementById('ticketStatus').value;
+                const dateIn = document.getElementById('ticketDateIn').value;
+                const dateOut = document.getElementById('ticketDateOut').value;
+                const description = document.getElementById('ticketDescription').value;
+
+                if (id) {
+                    // Update existing
+                    const idx = this.tickets.findIndex(t => t.id === id);
+                    if (idx !== -1) {
+                        this.tickets[idx] = { id, title, department, issueType, tunerType, tunerQty, owner, status, dateIn, dateOut, description };
+                    }
+                } else {
+                    // Auto-Generate Ticket Number (e.g. TK-2026-0004)
+                    const year = new Date().getFullYear();
+                    const nextNum = (this.tickets.length + 1).toString().padStart(4, '0');
+                    const newId = `TK-${year}-${nextNum}`;
+
+                    this.tickets.unshift({
+                        id: newId, title, department, issueType, tunerType, tunerQty, owner, status, dateIn, dateOut, description
+                    });
+                }
+
+                this.saveLocalData();
+                this.renderTickets();
+                this.renderCharts();
+                this.closeTicketModal();
+                this.showToast('Ticket saved successfully!', 'success');
+                this.syncToSheet();
+            }
+
+            deleteTicket(id) {
+                if (confirm('Are you sure you want to delete ticket ' + id + '?')) {
+                    this.tickets = this.tickets.filter(t => t.id !== id);
+                    this.saveLocalData();
+                    this.renderTickets();
+                    this.renderCharts();
+                    this.showToast('Ticket deleted', 'info');
+                    this.syncToSheet();
+                }
+            }
+
+            setListCategory(cat) {
+                this.activeLookupCat = cat;
+                document.querySelectorAll('.lookup-cat-btn').forEach(btn => {
+                    btn.classList.remove('bg-indigo-600', 'text-white');
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                });
+                const activeBtn = document.getElementById('catBtn-' + cat);
+                if (activeBtn) {
+                    activeBtn.classList.remove('bg-slate-100', 'text-slate-600');
+                    activeBtn.classList.add('bg-indigo-600', 'text-white');
+                }
+                this.renderLookups();
+            }
+
+            renderLookups() {
+                const filtered = this.lookups.filter(l => l.category === this.activeLookupCat);
+                const tbody = document.getElementById('lookupTableBody');
+
+                tbody.innerHTML = filtered.map(l => `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td class="p-3 font-medium text-slate-500">${l.category}</td>
+                        <td class="p-3 font-semibold text-slate-800">${l.nameEn}</td>
+                        <td class="p-3 font-medium text-indigo-700">${l.nameKm}</td>
+                        <td class="p-3 text-slate-500">${l.desc || '-'}</td>
+                        <td class="p-3 text-right space-x-1">
+                            <button onclick="app.openLookupModal('${l.id}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="app.deleteLookup('${l.id}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            openLookupModal(id = null) {
+                document.getElementById('lookupForm').reset();
+                if (id) {
+                    const item = this.lookups.find(l => l.id === id);
+                    if (item) {
+                        document.getElementById('lookupFormId').value = item.id;
+                        document.getElementById('lookupCategory').value = item.category;
+                        document.getElementById('lookupNameEn').value = item.nameEn;
+                        document.getElementById('lookupNameKm').value = item.nameKm;
+                        document.getElementById('lookupDesc').value = item.desc || '';
+                    }
+                } else {
+                    document.getElementById('lookupFormId').value = '';
+                    document.getElementById('lookupCategory').value = this.activeLookupCat;
+                }
+                document.getElementById('lookupModal').classList.remove('hidden');
+            }
+
+            closeLookupModal() { document.getElementById('lookupModal').classList.add('hidden'); }
+
+            handleSaveLookup(e) {
+                e.preventDefault();
+                const id = document.getElementById('lookupFormId').value;
+                const category = document.getElementById('lookupCategory').value;
+                const nameEn = document.getElementById('lookupNameEn').value;
+                const nameKm = document.getElementById('lookupNameKm').value;
+                const desc = document.getElementById('lookupDesc').value;
+
+                if (id) {
+                    const idx = this.lookups.findIndex(l => l.id === id);
+                    if (idx !== -1) this.lookups[idx] = { id, category, nameEn, nameKm, desc };
+                } else {
+                    this.lookups.push({ id: 'lk-' + Date.now(), category, nameEn, nameKm, desc });
+                }
+
+                this.saveLocalData();
+                this.populateDropdowns();
+                this.renderLookups();
+                this.closeLookupModal();
+                this.showToast('Option list saved successfully!', 'success');
+                this.syncToSheet();
+            }
+
+            deleteLookup(id) {
+                this.lookups = this.lookups.filter(l => l.id !== id);
+                this.saveLocalData();
+                this.populateDropdowns();
+                this.renderLookups();
+                this.showToast('Option deleted', 'info');
+                this.syncToSheet();
+            }
+
+            renderUsers() {
+                const tbody = document.getElementById('usersTableBody');
+                tbody.innerHTML = this.users.map(u => `
+                    <tr class="hover:bg-slate-50 transition border-b border-slate-100">
+                        <td class="p-3 font-mono font-bold text-slate-700">${u.username}</td>
+                        <td class="p-3 font-semibold text-indigo-900">${u.realName}</td>
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.role === 'Admin' ? 'bg-purple-100 text-purple-800' : 'bg-slate-100 text-slate-700'}">${u.role}</span>
+                        </td>
+                        <td class="p-3 text-slate-600">${u.department || '-'}</td>
+                        <td class="p-3 text-right space-x-1">
+                            <button onclick="app.openUserModal('${u.id}')" class="p-1.5 text-indigo-600 hover:bg-indigo-50 rounded"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button onclick="app.deleteUser('${u.id}')" class="p-1.5 text-red-600 hover:bg-red-50 rounded"><i class="fa-solid fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+            }
+
+            openUserModal(id = null) {
+                this.populateDropdowns();
+                document.getElementById('userForm').reset();
+                if (id) {
+                    const u = this.users.find(usr => usr.id === id);
+                    if (u) {
+                        document.getElementById('userFormId').value = u.id;
+                        document.getElementById('userUsername').value = u.username;
+                        document.getElementById('userRealName').value = u.realName;
+                        document.getElementById('userPassword').value = u.password;
+                        document.getElementById('userRole').value = u.role;
+                        document.getElementById('userDepartment').value = u.department || '';
+                    }
+                } else {
+                    document.getElementById('userFormId').value = '';
+                }
+                document.getElementById('userModal').classList.remove('hidden');
+            }
+
+            closeUserModal() { document.getElementById('userModal').classList.add('hidden'); }
+
+            handleSaveUser(e) {
+                e.preventDefault();
+                const id = document.getElementById('userFormId').value;
+                const username = document.getElementById('userUsername').value.trim();
+                const realName = document.getElementById('userRealName').value.trim();
+                const password = document.getElementById('userPassword').value.trim();
+                const role = document.getElementById('userRole').value;
+                const department = document.getElementById('userDepartment').value;
+
+                if (id) {
+                    const idx = this.users.findIndex(u => u.id === id);
+                    if (idx !== -1) this.users[idx] = { id, username, realName, password, role, department };
+                } else {
+                    this.users.push({ id: 'usr-' + Date.now(), username, realName, password, role, department });
+                }
+
+                this.saveLocalData();
+                this.populateDropdowns();
+                this.renderUsers();
+                this.closeUserModal();
+                this.showToast('User credentials saved!', 'success');
+                this.syncToSheet();
+            }
+
+            deleteUser(id) {
+                if (this.users.length <= 1) {
+                    this.showToast('Cannot delete the last remaining user', 'error');
+                    return;
+                }
+                this.users = this.users.filter(u => u.id !== id);
+                this.saveLocalData();
+                this.populateDropdowns();
+                this.renderUsers();
+                this.showToast('User account deleted', 'info');
+                this.syncToSheet();
+            }
+
+            saveSheetUrl() {
+                const url = document.getElementById('googleSheetUrl').value.trim();
+                if (url) {
+                    this.sheetUrl = url;
+                    localStorage.setItem('googleSheetUrl', url);
+                } else {
+                    this.sheetUrl = DEFAULT_WEB_APP_URL;
+                    localStorage.removeItem('googleSheetUrl');
+                }
+
+                if (this.sheetUrl && this.sheetUrl !== "https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID_HERE/exec") {
+                    this.showToast('Google Sheet Web App URL saved!', 'success');
+                    this.testConnection();
+                } else {
+                    this.updateSyncBadge('local', 'Local Mode');
+                    this.showToast('Operating in local offline storage mode', 'info');
+                }
+            }
+
+            updateSyncBadge(status, text) {
+                const dot = document.getElementById('syncDot');
+                const label = document.getElementById('syncLabel');
+                label.textContent = text;
+
+                if (status === 'connected') {
+                    dot.className = 'h-2.5 w-2.5 rounded-full bg-emerald-400 inline-block';
+                } else if (status === 'syncing') {
+                    dot.className = 'h-2.5 w-2.5 rounded-full bg-amber-400 inline-block animate-pulse';
+                } else {
+                    dot.className = 'h-2.5 w-2.5 rounded-full bg-slate-400 inline-block';
+                }
+            }
+
+            async syncToSheet() {
+                if (!this.sheetUrl) return;
+                this.updateSyncBadge('syncing', 'Syncing...');
+
+                const payload = {
+                    action: 'WRITE_ALL',
+                    tickets: this.tickets,
+                    users: this.users,
+                    lookups: this.lookups
+                };
+
+                try {
+                    await fetch(this.sheetUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    this.updateSyncBadge('connected', 'Google Sheet Sync Active');
+                } catch (err) {
+                    console.error('Sheet Sync Error:', err);
+                    this.updateSyncBadge('local', 'Sync Error');
+                }
+            }
+
+            async syncFromSheet() {
+                if (!this.sheetUrl) {
+                    this.showToast('No Google Sheet Web App URL provided', 'info');
+                    return;
+                }
+                this.updateSyncBadge('syncing', 'Reading Google Sheet...');
+
+                try {
+                    const response = await fetch(`${this.sheetUrl}?action=READ_ALL`);
+                    const data = await response.json();
+
+                    if (data && data.tickets) {
+                        this.tickets = data.tickets;
+                        if (data.users) this.users = data.users;
+                        if (data.lookups) this.lookups = data.lookups;
+
+                        this.saveLocalData();
+                        this.populateDropdowns();
+                        this.renderTickets();
+                        this.renderCharts();
+                        this.renderLookups();
+                        this.renderUsers();
+
+                        this.updateSyncBadge('connected', 'Google Sheet Sync Active');
+                        this.showToast('Data synced from Google Sheet!', 'success');
+                    }
+                } catch (err) {
+                    console.warn('Google Sheet Read failed. Falling back to local offline storage.', err);
+                    this.updateSyncBadge('local', 'Offline / Local State');
+                }
+            }
+
+            testConnection() {
+                this.syncFromSheet();
+            }
+
+            openSheetModal() {
+                this.switchTab('script');
+            }
+
+            saveLocalData() {
+                localStorage.setItem('appTickets', JSON.stringify(this.tickets));
+                localStorage.setItem('appUsers', JSON.stringify(this.users));
+                localStorage.setItem('appLookups', JSON.stringify(this.lookups));
+            }
+
+            renderGoogleScriptSnippet() {
+                const code = `/**
+ * Google Apps Script Backend for Maintenance & Service Ticket App
+ * Paste this into Google Sheets Extensions > Apps Script
+ */
+
+function doGet(e) {
+  var action = e.parameter.action;
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  
+  if (action === "READ_ALL") {
+    var tickets = getSheetData(ss, "Tickets");
+    var users = getSheetData(ss, "Users");
+    var lookups = getSheetData(ss, "Lookups");
+    
+    return ContentService.createTextOutput(JSON.stringify({
+      status: "success",
+      tickets: tickets,
+      users: users,
+      lookups: lookups
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+  
+  return ContentService.createTextOutput("Support Hub Web App API Running.");
+}
+
+function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    
+    if (data.action === "WRITE_ALL") {
+      if (data.tickets) writeSheetData(ss, "Tickets", data.tickets);
+      if (data.users) writeSheetData(ss, "Users", data.users);
+      if (data.lookups) writeSheetData(ss, "Lookups", data.lookups);
+    }
+    
+    return ContentService.createTextOutput(JSON.stringify({ status: "success" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch(err) {
+    return ContentService.createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function getSheetData(ss, sheetName) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return [];
+  var rows = sheet.getDataRange().getValues();
+  if (rows.length < 2) return [];
+  
+  var headers = rows[0];
+  var result = [];
+  for (var i = 1; i < rows.length; i++) {
+    var obj = {};
+    for (var j = 0; j < headers.length; j++) {
+      obj[headers[j]] = rows[i][j];
+    }
+    result.push(obj);
+  }
+  return result;
+}
+
+function writeSheetData(ss, sheetName, dataArray) {
+  var sheet = ss.getSheetByName(sheetName);
+  if (!sheet) {
+    sheet = ss.insertSheet(sheetName);
+  }
+  sheet.clear();
+  
+  if (!dataArray || dataArray.length === 0) return;
+  
+  var headers = Object.keys(dataArray[0]);
+  sheet.appendRow(headers);
+  
+  var rows = dataArray.map(function(item) {
+    return headers.map(function(key) { return item[key] || ""; });
+  });
+  
+  sheet.getRange(2, 1, rows.length, headers.length).setValues(rows);
+}`;
+                document.getElementById('gasCodeBlock').textContent = code;
+            }
+
+            copyScriptCode() {
+                const code = document.getElementById('gasCodeBlock').textContent;
+                const textarea = document.createElement('textarea');
+                textarea.value = code;
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                this.showToast('Google Apps Script code copied to clipboard!', 'success');
+            }
+
+            showToast(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+
+                const bgClass = type === 'success' ? 'bg-emerald-600' : (type === 'error' ? 'bg-red-600' : 'bg-slate-800');
+                const icon = type === 'success' ? 'fa-circle-check' : (type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info');
+
+                toast.className = `${bgClass} text-white text-xs px-4 py-2.5 rounded-xl shadow-lg flex items-center space-x-2 pointer-events-auto transition-all duration-300 transform translate-y-2 opacity-0`;
+                toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-2', 'opacity-0');
+                }, 10);
+
+                setTimeout(() => {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(() => toast.remove(), 300);
+                }, 3500);
+            }
+        }
+
+        // Initialize App Global Instance
+        let app;
+        window.onload = function() {
+            app = new MaintenanceApp();
+            app.init();
+        };
+    </script>
+</body>
+</html>
