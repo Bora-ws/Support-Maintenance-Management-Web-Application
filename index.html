@@ -899,7 +899,19 @@
                 const u = document.getElementById('loginUsername').value.trim();
                 const p = document.getElementById('loginPassword').value.trim();
 
-                const found = this.users.find(usr => usr.username.toLowerCase() === u.toLowerCase() && usr.password === p);
+                // Safety fallback: Ensure users array is never empty
+                if (!this.users || this.users.length === 0) {
+                    this.users = [
+                        { id: 'usr-1', username: 'admin', realName: 'Sok Piseth (Admin)', password: 'admin123', role: 'Admin', department: 'IT Support' },
+                        { id: 'usr-2', username: 'tech', realName: 'Chan Veasna (Tech Lead)', password: 'tech123', role: 'Technician', department: 'Broadcast & AV' }
+                    ];
+                }
+
+                // Convert username and password to string to handle Google Sheet numeric data types safely
+                const found = this.users.find(usr => 
+                    String(usr.username || '').trim().toLowerCase() === u.toLowerCase() && 
+                    String(usr.password || '').trim() === p
+                );
 
                 if (found) {
                     this.currentUser = found;
@@ -1422,10 +1434,31 @@
                     const response = await fetch(`${this.sheetUrl}?action=READ_ALL`);
                     const data = await response.json();
 
-                    if (data && data.tickets) {
-                        this.tickets = data.tickets;
-                        if (data.users) this.users = data.users;
-                        if (data.lookups) this.lookups = data.lookups;
+                    if (data) {
+                        if (data.tickets && data.tickets.length > 0) {
+                            this.tickets = data.tickets;
+                        }
+                        if (data.users && data.users.length > 0) {
+                            this.users = data.users.map(u => ({
+                                ...u,
+                                username: String(u.username || ''),
+                                password: String(u.password || '')
+                            }));
+                        } else {
+                            // If Google Sheet has no users tab data yet, seed initial default accounts to sheet
+                            this.syncToSheet();
+                        }
+                        if (data.lookups && data.lookups.length > 0) {
+                            this.lookups = data.lookups;
+                        }
+
+                        // Safety guard: guarantee default admin account exists
+                        if (!this.users || this.users.length === 0) {
+                            this.users = [
+                                { id: 'usr-1', username: 'admin', realName: 'Sok Piseth (Admin)', password: 'admin123', role: 'Admin', department: 'IT Support' },
+                                { id: 'usr-2', username: 'tech', realName: 'Chan Veasna (Tech Lead)', password: 'tech123', role: 'Technician', department: 'Broadcast & AV' }
+                            ];
+                        }
 
                         this.saveLocalData();
                         this.populateDropdowns();
